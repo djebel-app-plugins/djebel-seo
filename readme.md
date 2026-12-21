@@ -191,6 +191,15 @@ the set.
 | `app.plugin.seo.meta_fields` | The resolved `title` / `keywords` / `description` fields before they're written. The plugin's own title formatting is a listener here — remove it and formatting is off. |
 | `app.plugin.seo.head_tags` | The head tag definitions, keyed by their config name, so a single entry is addressable. Add, drop or repoint tags. Skipped entirely when the site declares no `head_tags`. |
 | `app.plugin.seo.head_tags_html` | The rendered head markup, last word before it's echoed. Runs even when nothing is configured, so this is the one to use to inject into `<head>` unconditionally. |
+| `app.plugin.seo.head_tag_attribs` | One head tag's attributes, name => value, with `tag` among them, before the tag is built. An empty array drops it. The required attributes, the `href` check and the escaping all run on what the listener returns, so it can't print an unsafe link. |
+| `app.plugin.seo.content_meta` | The `meta_title`, `meta_keywords` and `meta_description` a content file declared; `$ctx['meta']` is its whole front matter. |
+| `app.plugin.seo.content_title` | The content file's display title, which a theme may print as the page's main heading and which is the meta title of last resort. An empty string leaves the page without. |
+| `app.plugin.seo.format_tags` | The merge tags of the formats, before any field is formatted. A tag added here, such as `year`, works in every format. |
+| `app.plugin.seo.formatted_value` | One value a format changed, with `value`, `format` and `tags` in `$ctx`. |
+
+A listener that forgets to return, or returns something the filter can't use, never breaks the page:
+the plugin's own value stays. An empty answer from `formatted_value` keeps the format's too, since a
+page without a title or a description loses in search results.
 
 ```php
 $seo_obj = Djebel_Plugin_SEO::getInstance();

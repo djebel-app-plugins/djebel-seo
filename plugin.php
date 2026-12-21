@@ -53,7 +53,8 @@ class Djebel_Plugin_SEO
      * Listener on app.page.content — keeps the meta_* keys a content file declared in its
      * own front matter, which updateMeta() then prefers over the configured values, plus
      * the display title it carried, which updateMeta() uses only as a last resort.
-     * Returns the content untouched; it only reads.
+     * Returns the content untouched; it only reads. The app.plugin.seo.content_meta filter gets
+     * the meta_* keys it found, with the whole front matter in the context.
      * @param string $content
      * @param array $ctx carries the parsed front matter under 'meta'
      * @return string
@@ -64,13 +65,25 @@ class Djebel_Plugin_SEO
             return $content;
         }
 
+        $content_meta = [];
+
         foreach (self::CONTENT_META_FIELDS as $field) {
             if (empty($ctx['meta'][$field])) {
                 continue;
             }
 
-            $this->content_meta[$field] = $ctx['meta'][$field];
+            $content_meta[$field] = $ctx['meta'][$field];
         }
+
+        $meta_ctx = [ 'meta' => $ctx['meta'], ];
+        $filtered_meta = Dj_App_Hooks::applyFilter('app.plugin.seo.content_meta', $content_meta, $meta_ctx);
+
+        // A listener that forgot its return leaves what the file declared
+        if (is_array($filtered_meta)) {
+            $content_meta = $filtered_meta;
+        }
+
+        $this->content_meta = array_merge($this->content_meta, $content_meta);
 
         if (!empty($ctx['meta']['title'])) {
             $this->content_title = $ctx['meta']['title'];
@@ -80,13 +93,20 @@ class Djebel_Plugin_SEO
     }
 
     /**
-     * The display title carried by the content file being rendered, if any.
-     * Empty when the page declared none.
+     * The display title carried by the content file being rendered, if any, after the
+     * app.plugin.seo.content_title filter. Empty when the page declared none.
      * @return string
      */
     public function getContentTitle()
     {
-        return $this->content_title;
+        $content_title = Dj_App_Hooks::applyFilter('app.plugin.seo.content_title', $this->content_title);
+
+        // A theme prints it as the page's main heading, so anything but text keeps the file's own
+        if (!is_scalar($content_title)) {
+            $content_title = $this->content_title;
+        }
+
+        return $content_title;
     }
 
     public function updateMeta($content)
@@ -190,13 +210,15 @@ class Djebel_Plugin_SEO
 
     /**
      * Listener on app.plugin.seo.meta_fields — formats fields ONLY when the
-     * site explicitly configures a format in app.ini; nothing is assumed.
+     * site explicitly configures a format in its [meta] section; nothing is assumed.
      * Every field is treated the same: title, description, keywords, and anything a
      * filter added. Each looks up its own format key, page-specific first then the
      * default — the same chain as the meta values:
      *   home:  meta.home.<field>_format -> meta.default.<field>_format
      *   inner: meta.<page>.<field>_format -> meta.default.<field>_format
-     * A field with no format configured is left untouched.
+     * A field with no format configured is left untouched. The app.plugin.seo.format_tags filter
+     * gets the merge tags before any field is formatted; one it adds, such as {year}, works in
+     * every format.
      * @param array $fields title/keywords/description
      * @param array $ctx
      * @return array
@@ -216,6 +238,13 @@ class Djebel_Plugin_SEO
         $site_opt_obj = $options_obj->getSection('site');
         $site_data = $site_opt_obj->toArray();
         $tags = array_merge($site_data, $fields);
+
+        $tags_ctx = [ 'fields' => $fields, ];
+        $filtered_tags = Dj_App_Hooks::applyFilter('app.plugin.seo.format_tags', $tags, $tags_ctx);
+
+        if (is_array($filtered_tags)) {
+            $tags = $filtered_tags;
+        }
 
         // Current page slug (deepest segment); empty on the home page.
         $page_obj = Dj_App_Page::getInstance();
@@ -247,7 +276,8 @@ class Djebel_Plugin_SEO
      * given format string, interpolating the supplied tags.
      * Returns the value unchanged when the format is empty, when the value already
      * carries the site title (appending it would duplicate it), or when the formatted
-     * result comes out empty.
+     * result comes out empty. The app.plugin.seo.formatted_value filter gets a value the format
+     * did change, with the value, the format and the tags in the context.
      * @param string $value
      * @param string $format e.g. "{title} | {site_title}"
      * @param array $tags Bare tag name => value
@@ -281,6 +311,19 @@ class Djebel_Plugin_SEO
 
         if (empty($formatted_value)) {
             return $value;
+        }
+
+        $value_ctx = [
+            'value' => $value,
+            'format' => $format,
+            'tags' => $tags,
+        ];
+
+        $filtered_value = Dj_App_Hooks::applyFilter('app.plugin.seo.formatted_value', $formatted_value, $value_ctx);
+
+        // An empty title or description would cost the page in search results, so it keeps the format's
+        if (!empty($filtered_value) && is_scalar($filtered_value)) {
+            $formatted_value = $filtered_value;
         }
 
         return $formatted_value;
@@ -400,12 +443,21 @@ class Djebel_Plugin_SEO
      * Renders one <head> tag — <link> by default, <meta> when tag=meta. Attributes are
      * emitted verbatim rather than from a fixed list, which keeps type/sizes/crossorigin/
      * media and anything future working with no change here.
-     * A link needs rel + href; a meta needs property or name, plus content.
+     * A link needs rel + href; a meta needs property or name, plus content. The
+     * app.plugin.seo.head_tag_attribs filter gets the attributes first, with tag among them, and
+     * every check and escape here runs on what it returns.
      * @param array $params attribute => value, optional tag
      * @return string empty when the required attributes are missing or the href isn't safe
      */
     public function renderHeadTag($params)
     {
+        $filtered_params = Dj_App_Hooks::applyFilter('app.plugin.seo.head_tag_attribs', $params);
+
+        // An empty array drops the tag below; anything but an array keeps the declared attributes
+        if (is_array($filtered_params)) {
+            $params = $filtered_params;
+        }
+
         $href = '';
 
         // link and meta are the only elements this renders — the required-attribute checks
