@@ -29,7 +29,7 @@ Everything lives in the site's `.ht_djebel/conf/app.ini`, `[meta]` section:
 ```ini
 [meta]
 ; Fallbacks for every page
-default.title = fsite.net
+default.title = example.com
 default.keywords = static site hosting, wordpress hosting
 default.description = Static Site Hosting and WordPress Hosting.
 
@@ -69,7 +69,7 @@ so the site suffix is written once instead of on every page's title.
     change. A meta field of the same name wins (`{description}` in a meta format
     means the meta description, not the site's).
 - If the value already contains the site title, a format that appends
-  `{site_title}` is skipped — no `fsite.net | fsite.net` duplication. This is why
+  `{site_title}` is skipped — no `example.com | example.com` duplication. This is why
   a description that already names the site won't get the suffix.
 - An empty formatted result falls back to the unformatted value.
 
