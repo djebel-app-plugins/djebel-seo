@@ -1,20 +1,20 @@
 <?php
 /*
-plugin_name: Djebel SEO
-plugin_uri: https://djebel.com/plugins/djebel-seo
-description: Renders SEO meta tags.
-version: 1.0.0
-load_priority:20
-tags: seo, meta, tags
-stable_version: 1.0.0
-min_php_ver: 5.6
-min_dj_app_ver: 1.0.0
-tested_with_dj_app_ver: 1.0.0
-author_name: Svetoslav Marinov (Slavi)
-company_name: Orbisius
-author_uri: https://orbisius.com
-text_domain: djebel-seo
-license: gpl2
+dj_plugin_name: Djebel SEO
+dj_plugin_uri: https://djebel.com/plugins/djebel-seo
+dj_description: Renders SEO meta tags.
+dj_version: 1.0.0
+dj_load_priority: 20
+dj_tags: seo, meta, tags
+dj_stable_version: 1.0.0
+dj_min_php_ver: 5.6
+dj_min_dj_app_ver: 1.0.0
+dj_tested_with_dj_app_ver: 1.0.0
+dj_author_name: Svetoslav Marinov (Slavi)
+dj_company_name: Orbisius
+dj_author_uri: https://orbisius.com
+dj_text_domain: djebel-seo
+dj_license: gpl2
 */
 
 $obj = Djebel_Plugin_SEO::getInstance();
